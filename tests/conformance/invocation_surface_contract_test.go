@@ -34,11 +34,11 @@ func TestRejectsMissingOperation(t *testing.T) {
 
 func TestRejectsMissingSchemaReference(t *testing.T) {
 	root := temporaryHost(t)
-	replaceRequestRef(t, root, "/submit", "./schemas/missing.request.schema.json")
+	replaceRequestRef(t, root, "/submit", "./commands/missing.request.schema.json")
 
 	_, err := commandAttempts(root)
 
-	requireErrorContains(t, err, "schema ref ./schemas/missing.request.schema.json")
+	requireErrorContains(t, err, "schema ref ./commands/missing.request.schema.json")
 }
 
 func TestRejectsSchemaReferenceOutsideSchemas(t *testing.T) {
@@ -52,7 +52,7 @@ func TestRejectsSchemaReferenceOutsideSchemas(t *testing.T) {
 
 func TestRejectsNormalizedSchemaReferenceEscape(t *testing.T) {
 	root := temporaryHost(t)
-	replaceRequestRef(t, root, "/submit", "./schemas/../v1.openapi.yaml")
+	replaceRequestRef(t, root, "/submit", "./commands/../v1.openapi.yaml")
 
 	_, err := commandAttempts(root)
 
@@ -224,14 +224,35 @@ func requireSchema(root string, ref string) error {
 }
 
 func schemaPath(root string, ref string) (string, error) {
-	if !strings.HasPrefix(ref, "./schemas/") {
-		return "", fmt.Errorf("schema ref %s outside contract schemas", ref)
-	}
-	clean := path.Clean(strings.TrimPrefix(ref, "./"))
-	if !strings.HasPrefix(clean, "schemas/") || strings.HasPrefix(clean, "../") || path.IsAbs(clean) {
+	clean, err := cleanSchemaPath(ref)
+	if err != nil {
 		return "", fmt.Errorf("schema ref %s outside contract schemas", ref)
 	}
 	return filepath.Join(root, "contracts", "invocation", filepath.FromSlash(clean)), nil
+}
+
+func cleanSchemaPath(ref string) (string, error) {
+	if !strings.HasPrefix(ref, "./") {
+		return "", fmt.Errorf("relative schema ref required")
+	}
+	clean := path.Clean(strings.TrimPrefix(ref, "./"))
+	if strings.HasPrefix(clean, "../") || path.IsAbs(clean) || !hasSchemaFamily(clean) {
+		return "", fmt.Errorf("schema family required")
+	}
+	return clean, nil
+}
+
+func hasSchemaFamily(clean string) bool {
+	for _, family := range schemaFamilies() {
+		if strings.HasPrefix(clean, family+"/") {
+			return true
+		}
+	}
+	return false
+}
+
+func schemaFamilies() []string {
+	return []string{"commands", "compatibility", "errors", "instructions", "operations", "probes"}
 }
 
 func readContract(root string) (document, error) {
@@ -277,9 +298,9 @@ func expectedAttempts() []attempt {
 	for _, item := range commandOperations() {
 		attempts = append(attempts, attemptFor(
 			item,
-			"./schemas/"+item.id+".request.schema.json",
-			"./schemas/"+item.id+".response.schema.json",
-			[]string{"./schemas/error.response.schema.json"},
+			"./commands/"+item.id+".request.schema.json",
+			"./commands/"+item.id+".response.schema.json",
+			[]string{"./errors/error.response.schema.json"},
 		))
 	}
 	return attempts
