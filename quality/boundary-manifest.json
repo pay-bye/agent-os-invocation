@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "required_files": [
+    "go.mod",
+    "go.sum",
+    "scripts/verify.sh",
+    "scripts/verify/lib.sh",
+    "scripts/verify/root.sh",
+    "scripts/verify/drivers.sh",
+    "quality/boundary-manifest.json",
+    "quality/coverage-baseline.tsv",
+    "docs/foundation.md"
+  ],
+  "allowed_top_level_roots": {
+    "rule": "top-level-source-root-category-preservation",
+    "names": [
+      "go.mod",
+      "go.sum",
+      "CODE_OF_CONDUCT.md",
+      "CONTRIBUTING.md",
+      "GOVERNANCE.md",
+      "LICENSE",
+      "README.md",
+      "SECURITY.md",
+      "scripts",
+      "quality",
+      "docs",
+      "tests",
+      "internal",
+      "drivers"
+    ],
+    "message": "top-level source roots are limited to the declared scaffold categories"
+  },
+  "production_packages": [],
+  "blocked_paths": [
+    {
+      "rule": "gitkeep-file-present",
+      "patterns": [
+        "**/.gitkeep"
+      ],
+      "message": "empty placeholder files are not accepted"
+    },
+    {
+      "rule": "local-contract-copy",
+      "patterns": [
+        "contracts/invocation/**",
+        "**/contracts/invocation/**"
+      ],
+      "message": "the published invocation contract stays under the contract host root"
+    }
+  ],
+  "selected_driver_roots": {
+    "rule": "unselected-driver-root",
+    "roots": [
+      "drivers/codex-app-server",
+      "drivers/manual"
+    ],
+    "message": "only selected driver roots are accepted"
+  },
+  "forbidden_import_prefixes": [
+    {
+      "rule": "contract-host-internal-import",
+      "prefixes": [
+        "github.com/pay-bye/agent-os/internal/"
+      ],
+      "message": "source code consumes published contracts, not contract-host internals"
+    }
+  ],
+  "contract_host": {
+    "blocked_scaffold": {
+      "rule": "contract-host-source-scaffold",
+      "module": "github.com/pay-bye/agent-os-invocation",
+      "marker_files": [
+        "go.mod",
+        "scripts/verify.sh",
+        "quality/boundary-manifest.json",
+        "quality/coverage-baseline.tsv",
+        "docs/foundation.md"
+      ],
+      "message": "source scaffold material must not live under the contract host"
+    },
+    "forbidden_import_prefixes": [
+      {
+        "rule": "contract-host-imports-source",
+        "prefixes": [
+          "github.com/pay-bye/agent-os-invocation",
+          "github.com/pay-bye/agent-os-invocation/"
+        ],
+        "message": "contract-host code must not import sibling source code"
+      }
+    ]
+  },
+  "proof": {
+    "roots": [
+      "tests/conformance"
+    ],
+    "exempt_roots": [
+      "tests/architecture",
+      "drivers/codex-app-server",
+      "drivers/manual"
+    ],
+    "root_rule": {
+      "rule": "proof-root-undeclared",
+      "message": "proof code must live under declared proof roots"
+    },
+    "file_rule": {
+      "rule": "proof-file-not-test",
+      "message": "proof code must stay in test files"
+    },
+    "import_rule": {
+      "rule": "proof-import-not-allowlisted",
+      "message": "proof code imports only structured parsing and local file-read packages"
+    },
+    "allowed_imports": [
+      "encoding/json",
+      "fmt",
+      "os",
+      "path",
+      "path/filepath",
+      "reflect",
+      "sort",
+      "strings",
+      "testing",
+      "gopkg.in/yaml.v3"
+    ],
+    "forbidden_selectors": [
+      {
+        "rule": "proof-process-call",
+        "selectors": [
+          "os.StartProcess",
+          "syscall.Exec",
+          "syscall.ForkExec",
+          "syscall.StartProcess"
+        ],
+        "message": "proof code must not start processes"
+      }
+    ]
+  },
+  "coverage": {
+    "baseline_file": "quality/coverage-baseline.tsv",
+    "header": "package\tfloor"
+  }
+}
